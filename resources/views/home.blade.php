@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ config('app.name', 'Galileo Nav') }}</title>
+        @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+            @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @endif
+    </head>
+    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+        <main class="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-8 px-4 py-12 sm:px-6">
+            <header class="flex flex-col gap-3 text-center">
+                <p class="text-sm font-semibold tracking-[0.2em] text-indigo-600 uppercase dark:text-indigo-400">
+                    Galileo Nav
+                </p>
+                <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
+                    Find your classroom
+                </h1>
+                <p class="text-slate-600 dark:text-slate-400">
+                    Choose your classgroup and enter your current lesson number.
+                </p>
+            </header>
+
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+                <p class="mb-6 rounded-lg bg-indigo-50 px-4 py-3 text-sm text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200">
+                    Today: <span class="font-semibold">{{ $dayLabel }}</span>
+                </p>
+
+                <form method="POST" action="{{ route('home.lookup') }}" class="flex flex-col gap-5">
+                    @csrf
+
+                    <div class="flex flex-col gap-2">
+                        <label for="classgroup_id" class="text-sm font-medium">Classgroup</label>
+                        <select
+                            id="classgroup_id"
+                            name="classgroup_id"
+                            required
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-950"
+                        >
+                            <option value="">Choose your classgroup</option>
+                            @foreach ($classgroups as $classgroup)
+                                <option
+                                    value="{{ $classgroup->group_id }}"
+                                    @selected(old('classgroup_id', $selectedGroup ?? '') === $classgroup->group_id)
+                                >
+                                    {{ $classgroup->group_id }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('classgroup_id')
+                            <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                        @if ($classgroups->isEmpty())
+                            <p role="status" class="text-sm text-slate-600 dark:text-slate-400">
+                                No classgroups are available yet.
+                            </p>
+                        @endif
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <label for="lesson_number" class="text-sm font-medium">Current lesson number</label>
+                        <input
+                            id="lesson_number"
+                            name="lesson_number"
+                            type="number"
+                            min="1"
+                            step="1"
+                            required
+                            value="{{ old('lesson_number', $lessonNumber ?? '') }}"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-950"
+                        >
+                        @error('lesson_number')
+                            <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button
+                        type="submit"
+                        @disabled($classgroups->isEmpty())
+                        class="rounded-lg bg-indigo-600 px-4 py-3 font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-slate-900"
+                    >
+                        Find classroom
+                    </button>
+                </form>
+            </section>
+
+            @if ($hasSearched)
+                <section aria-live="polite" class="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+                    @if ($assignment)
+                        <p class="text-sm font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">
+                            Your classroom
+                        </p>
+                        <p class="mt-2 text-4xl font-bold">{{ $assignment->classroom->room_id }}</p>
+                        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                            {{ $selectedGroup }} · Lesson {{ $lessonNumber }} · {{ $dayLabel }}
+                        </p>
+                    @else
+                        <p class="font-semibold">No classroom assignment found</p>
+                        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                            There is no assignment for {{ $selectedGroup }}, lesson {{ $lessonNumber }}, on {{ $dayLabel }}.
+                        </p>
+                    @endif
+                </section>
+            @endif
+        </main>
+    </body>
+</html>
