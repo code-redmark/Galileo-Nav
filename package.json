@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "test:js": "node --test tests/js/*.test.js"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
@@ -17,6 +18,8 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "graphology": "^0.26.0",
+        "graphology-shortest-path": "^2.1.0",
         "leaflet": "^1.9.4"
     }
 }

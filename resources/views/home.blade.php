@@ -138,6 +138,39 @@
                             </select>
                         </div>
                     </div>
+                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                        <div class="flex flex-col gap-2">
+                            <label for="map-route-start" class="text-sm font-medium">Starting location</label>
+                            <select
+                                id="map-route-start"
+                                data-route-start-selector
+                                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-950"
+                            >
+                                <option>Select a starting location</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <label for="map-route-destination" class="text-sm font-medium">Destination</label>
+                            <select
+                                id="map-route-destination"
+                                data-route-destination-selector
+                                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-950"
+                            >
+                                <option>Select a destination</option>
+                            </select>
+                        </div>
+                        <button
+                            type="button"
+                            data-route-clear
+                            class="self-end rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                            disabled
+                        >
+                            Clear route
+                        </button>
+                    </div>
+                    <p data-route-status role="status" aria-live="polite" class="text-sm text-slate-600 dark:text-slate-400">
+                        Choose a starting location and a destination to calculate a route.
+                    </p>
                     <p data-map-status role="status" aria-live="polite" class="text-sm text-slate-600 dark:text-slate-400">
                         Loading the floor plan and navigation data...
                     </p>
