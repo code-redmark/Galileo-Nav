@@ -106,6 +106,68 @@
                     @endif
                 </section>
             @endif
+
+            @if ($assignment && $assignment->classroom->building->name === 'succursale')
+                <section aria-labelledby="map-placeholder-title" class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                    <p class="text-sm font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">
+                        Interactive map
+                    </p>
+                    <h2 id="map-placeholder-title" class="mt-2 text-xl font-bold">
+                        Work in progress
+                    </h2>
+                    <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                        The floor plan for {{ $assignment->classroom->building->name }} is not available yet.
+                    </p>
+                </section>
+            @elseif ($assignment)
+                <section
+                    aria-labelledby="classroom-map-title"
+                    class="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900"
+                    data-classroom-map-panel
+                    data-building="{{ $assignment->classroom->building->name }}"
+                    data-classroom-id="{{ $assignment->classroom->room_id }}"
+                    data-svg-url="{{ asset('storage/' . rawurlencode($assignment->classroom->building->name) . '.svg') }}"
+                >
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <p class="text-sm font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">
+                                Interactive map
+                            </p>
+                            <h2 id="classroom-map-title" class="mt-1 text-xl font-bold">
+                                Classroom floor plan
+                            </h2>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <label for="map-floor-selector" class="text-sm font-medium">Floor</label>
+                            <select
+                                id="map-floor-selector"
+                                data-map-floor-selector
+                                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-950"
+                            >
+                                <option>Loading floors...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p data-map-status role="status" aria-live="polite" class="text-sm text-slate-600 dark:text-slate-400">
+                        Loading the floor plan...
+                    </p>
+                    <div
+                        data-leaflet-map
+                        role="application"
+                        aria-label="Interactive classroom floor plan"
+                        class="h-[min(70vh,44rem)] min-h-96 w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800"
+                    ></div>
+                </section>
+            @elseif (! $hasSearched)
+                <section aria-labelledby="map-prompt-title" class="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <p class="text-sm font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">
+                        Interactive map
+                    </p>
+                    <h2 id="map-prompt-title" class="mt-2 text-xl font-bold">
+                        Look up a classroom to view its floor plan
+                    </h2>
+                </section>
+            @endif
         </main>
     </body>
 </html>
