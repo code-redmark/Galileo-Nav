@@ -35,7 +35,7 @@ class HomeController extends Controller
         $today = now();
 
         $assignment = Assignment::query()
-            ->with('classroom')
+            ->with('classroom.building')
             ->where('classgroup_id', $validated['classgroup_id'])
             ->where('day', $today->dayOfWeekIso)
             ->where('lesson_number', $validated['lesson_number'])

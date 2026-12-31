@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Assignment;
+use App\Models\Building;
 use App\Models\Classgroup;
 use App\Models\Classroom;
 use Illuminate\Support\Facades\DB;
@@ -38,15 +39,45 @@ class ClassgroupAssignmentImportService
             throw new UnexpectedValueException('The assignment schedule must be a JSON object.');
         }
 
-        $classgroups = [];
-        $classrooms = [];
-        $assignments = [];
+        if (! isset($schedule->classrooms) || ! $schedule->classrooms instanceof stdClass) {
+            throw new UnexpectedValueException('The schedule must contain a classrooms object.');
+        }
 
-        foreach (get_object_vars($schedule) as $classgroupId => $days) {
-            if ($classgroupId === '_warnings') {
-                continue;
+        if (! isset($schedule->assignments) || ! $schedule->assignments instanceof stdClass) {
+            throw new UnexpectedValueException('The schedule must contain an assignments object.');
+        }
+
+        $classroomBuildings = [];
+
+        foreach (get_object_vars($schedule->classrooms) as $classroomId => $buildingName) {
+            $classroomId = trim((string) $classroomId);
+
+            if ($classroomId === '') {
+                throw new UnexpectedValueException('The classrooms section contains an empty classroom code.');
             }
 
+            if (! \is_string($buildingName) || trim($buildingName) === '') {
+                throw new UnexpectedValueException("Classroom [{$classroomId}] must have a valid building.");
+            }
+
+            $buildingName = trim($buildingName);
+
+            if ($buildingName === 'L') {
+                throw new UnexpectedValueException("Classroom [{$classroomId}] has unclassified building [L].");
+            }
+
+            if (array_key_exists($classroomId, $classroomBuildings)) {
+                throw new UnexpectedValueException("Classroom [{$classroomId}] is listed more than once.");
+            }
+
+            $classroomBuildings[$classroomId] = $buildingName;
+        }
+
+        $classgroups = [];
+        $assignments = [];
+        $referencedClassrooms = [];
+
+        foreach (get_object_vars($schedule->assignments) as $classgroupId => $days) {
             if (! preg_match('/\A(?<year>[1-9])(?<section>[A-Z])\z/', $classgroupId, $matches)) {
                 throw new UnexpectedValueException("Invalid classgroup ID [{$classgroupId}] in schedule.");
             }
@@ -80,7 +111,7 @@ class ClassgroupAssignmentImportService
                     }
 
                     $classroomId = trim($classroomId);
-                    $classrooms[$classroomId] = ['room_id' => $classroomId];
+                    $referencedClassrooms[$classroomId] = true;
                     $assignments[] = [
                         'classgroup_id' => $classgroupId,
                         'day' => (int) $day,
@@ -91,17 +122,45 @@ class ClassgroupAssignmentImportService
             }
         }
 
-        DB::transaction(function () use ($classgroups, $classrooms, $assignments): void {
+        $missingClassrooms = array_diff_key($referencedClassrooms, $classroomBuildings);
+
+        if ($missingClassrooms !== []) {
+            $missingClassroomIds = implode(', ', array_keys($missingClassrooms));
+
+            throw new UnexpectedValueException(
+                "Classrooms referenced in assignments are missing from the classrooms section: [{$missingClassroomIds}]."
+            );
+        }
+
+        DB::transaction(function () use ($classgroups, $classroomBuildings, $assignments): void {
+            $buildingIdsByName = [];
+
+            foreach (array_unique(array_values($classroomBuildings)) as $buildingName) {
+                $building = Building::query()->firstOrCreate(['name' => $buildingName]);
+                $buildingIdsByName[$buildingName] = $building->building_id;
+            }
+
             Assignment::query()->delete();
             Classgroup::query()->delete();
-            Classroom::query()->delete();
 
             if ($classgroups !== []) {
                 Classgroup::query()->insert($classgroups);
             }
 
+            $classrooms = [];
+
+            foreach ($classroomBuildings as $classroomId => $buildingName) {
+                $classrooms[] = [
+                    'room_id' => $classroomId,
+                    'building_id' => $buildingIdsByName[$buildingName],
+                ];
+            }
+
             if ($classrooms !== []) {
-                Classroom::query()->insert(array_values($classrooms));
+                Classroom::query()->upsert($classrooms, ['room_id'], ['building_id']);
+                Classroom::query()->whereNotIn('room_id', array_keys($classroomBuildings))->delete();
+            } else {
+                Classroom::query()->delete();
             }
 
             foreach (array_chunk($assignments, 200) as $assignmentChunk) {

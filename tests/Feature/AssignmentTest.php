@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Assignment;
+use App\Models\Building;
 use App\Models\Classgroup;
 use App\Models\Classroom;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,8 +21,13 @@ class AssignmentTest extends TestCase
             'section' => 'A',
             'year' => 1,
         ]);
+        DB::table('buildings')->insert([
+            'building_id' => 1,
+            'name' => 'centrale',
+        ]);
         DB::table('classrooms')->insert([
             'room_id' => 'C47',
+            'building_id' => 1,
         ]);
 
         $assignment = Assignment::query()->create([
@@ -36,6 +42,12 @@ class AssignmentTest extends TestCase
         $this->assertSame(1, $assignment->day);
         $this->assertSame(2, $assignment->lesson_number);
         $this->assertCount(1, Classgroup::query()->findOrFail('1A')->assignments);
-        $this->assertCount(1, Classroom::query()->findOrFail('C47')->assignments);
+        $classroom = Classroom::query()->findOrFail('C47');
+        $building = Building::query()->findOrFail(1);
+
+        $this->assertCount(1, $classroom->assignments);
+        $this->assertSame('centrale', $classroom->building->name);
+        $this->assertCount(1, $building->classrooms);
+        $this->assertSame('centrale', $assignment->classroom->building->name);
     }
 }
