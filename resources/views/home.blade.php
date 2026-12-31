@@ -107,26 +107,16 @@
                 </section>
             @endif
 
-            @if ($assignment && $assignment->classroom->building->name === 'succursale')
-                <section aria-labelledby="map-placeholder-title" class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                    <p class="text-sm font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">
-                        Interactive map
-                    </p>
-                    <h2 id="map-placeholder-title" class="mt-2 text-xl font-bold">
-                        Work in progress
-                    </h2>
-                    <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                        The floor plan for {{ $assignment->classroom->building->name }} is not available yet.
-                    </p>
-                </section>
-            @elseif ($assignment)
+            @if ($assignment)
+                @php($buildingName = $assignment->classroom->building->name)
                 <section
                     aria-labelledby="classroom-map-title"
                     class="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900"
                     data-classroom-map-panel
-                    data-building="{{ $assignment->classroom->building->name }}"
+                    data-building="{{ $buildingName }}"
                     data-classroom-id="{{ $assignment->classroom->room_id }}"
-                    data-svg-url="{{ asset('storage/' . rawurlencode($assignment->classroom->building->name) . '.svg') }}"
+                    data-svg-url="{{ asset('storage/maps/' . rawurlencode($buildingName) . '_pub.svg') }}"
+                    data-graph-url="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('maps.graph', now()->addMinutes(15), ['building' => $buildingName]) }}"
                 >
                     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>
@@ -149,7 +139,7 @@
                         </div>
                     </div>
                     <p data-map-status role="status" aria-live="polite" class="text-sm text-slate-600 dark:text-slate-400">
-                        Loading the floor plan...
+                        Loading the floor plan and navigation data...
                     </p>
                     <div
                         data-leaflet-map

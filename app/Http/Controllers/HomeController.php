@@ -41,6 +41,15 @@ class HomeController extends Controller
             ->where('lesson_number', $validated['lesson_number'])
             ->first();
 
+        if ($assignment === null) {
+            $request->session()->forget('authorized_map_graph_building');
+        } else {
+            $request->session()->put(
+                'authorized_map_graph_building',
+                $assignment->classroom->building->name
+            );
+        }
+
         return view('home', [
             'classgroups' => Classgroup::query()
                 ->orderBy('year')

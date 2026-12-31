@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" id="centrale" data-sede="centrale" viewBox="0 0 100 100">
+  <title id="map-title">Sede centrale</title>
+  <metadata id="map-metadata">Map metadata</metadata>
+  <g id="cen-piano-0" class="piano p0" data-piano="0">
+    <rect id="cen-piazzale" x="0" y="0" width="50" height="50"/>
+    <g id="cen-piano-0-percorsi" class="percorsi" display="none">
+      <line id="line1" class="arco da-verificare" data-da="cen-n0-ingresso" data-a="cen-n0-corridoio" data-peso="20" data-stato="piantina" x1="10" y1="20" x2="30" y2="20"/>
+      <circle id="cen-n0-ingresso" class="nodo" cx="10" cy="20" r="1" data-locale="cen-ingresso"/>
+      <circle id="cen-n0-corridoio" class="nodo" cx="30" cy="20" r="1"/>
+    </g>
+  </g>
+  <g id="cen-piano-1" class="piano p1" data-piano="1">
+    <g id="cen-piano-1-percorsi" class="percorsi" display="block">
+      <circle id="cen-n1-scale" class="nodo" cx="5.5" cy="6" r="1" data-locale="cen-scale"/>
+    </g>
+  </g>
+  <g id="cen-collegamenti-verticali" class="percorsi">
+    <line id="line2" class="arco" data-da="cen-n0-corridoio" data-a="cen-n1-scale" data-stato="piantina" x1="30" y1="20" x2="5.5" y2="6"/>
+  </g>
+</svg>

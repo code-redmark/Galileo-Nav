@@ -11,7 +11,7 @@ async function initializeClassroomMap(panel) {
     const status = panel.querySelector('[data-map-status]');
     const mapElement = panel.querySelector('[data-leaflet-map]');
     const floorSelector = panel.querySelector('[data-map-floor-selector]');
-    const { building, classroomId, svgUrl } = panel.dataset;
+    const { building, classroomId, svgUrl, graphUrl } = panel.dataset;
 
     if (!status || !mapElement || !floorSelector) {
         console.error('The classroom map panel is missing required elements.');
@@ -19,31 +19,55 @@ async function initializeClassroomMap(panel) {
         return;
     }
 
-    if (!building || !classroomId || !svgUrl) {
+    if (!building || !classroomId || !svgUrl || !graphUrl) {
         status.textContent = 'The classroom map data is incomplete.';
 
         return;
     }
 
     let svgMarkup;
+    let navigationGraph;
 
     try {
-        const response = await fetch(svgUrl, {
-            headers: {
-                Accept: 'image/svg+xml',
-            },
-        });
+        const [svgResponse, graphResponse] = await Promise.all([
+            fetch(svgUrl, {
+                headers: {
+                    Accept: 'image/svg+xml',
+                },
+            }),
+            fetch(graphUrl, {
+                headers: {
+                    Accept: 'application/json',
+                },
+            }),
+        ]);
 
-        if (!response.ok) {
+        if (!svgResponse.ok) {
             status.textContent = `The floor plan for ${building} is not available yet.`;
 
             return;
         }
 
-        svgMarkup = await response.text();
+        if (!graphResponse.ok) {
+            status.textContent = `Navigation data for ${building} could not be loaded.`;
+
+            return;
+        }
+
+        [svgMarkup, navigationGraph] = await Promise.all([
+            svgResponse.text(),
+            graphResponse.json(),
+        ]);
     } catch (error) {
-        console.error('Unable to load the classroom floor plan.', error);
-        status.textContent = `The floor plan for ${building} could not be loaded.`;
+        console.error('Unable to load the classroom map data.', error);
+        status.textContent = `The floor plan or navigation data for ${building} could not be loaded.`;
+
+        return;
+    }
+
+    if (!isNavigationGraph(navigationGraph)) {
+        console.error('The navigation graph has an invalid format.');
+        status.textContent = `Navigation data for ${building} could not be read.`;
 
         return;
     }
@@ -120,6 +144,14 @@ async function initializeClassroomMap(panel) {
     }));
     floorSelector.value = firstFloor.id;
     map.fitBounds(initialBounds, { animate: false });
+    mapElement.dispatchEvent(new CustomEvent('galileo:navigation-graph-loaded', {
+        bubbles: true,
+        detail: {
+            building,
+            graph: navigationGraph,
+            map,
+        },
+    }));
 
     const dataId = classroomDataId(classroomId);
     const matchingRooms = dataId === null
@@ -202,6 +234,30 @@ function setSvgFloor(svg, floor) {
     svg.setAttribute('width', String(floor.width));
     svg.setAttribute('height', String(floor.height));
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+}
+
+function isNavigationGraph(graph) {
+    if (graph === null || typeof graph !== 'object'
+        || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) {
+        return false;
+    }
+
+    const nodesAreValid = graph.nodes.every((node) => node !== null
+        && typeof node === 'object'
+        && typeof node.id === 'string'
+        && Number.isFinite(node.x)
+        && Number.isFinite(node.y));
+    const edgesAreValid = graph.edges.every((edge) => edge !== null
+        && typeof edge === 'object'
+        && typeof edge.from === 'string'
+        && typeof edge.to === 'string'
+        && typeof edge.status === 'string'
+        && edge.geometry !== null
+        && typeof edge.geometry === 'object'
+        && ['x1', 'y1', 'x2', 'y2'].every((coordinate) => Number.isFinite(edge.geometry[coordinate]))
+        && (edge.weight === undefined || Number.isFinite(edge.weight)));
+
+    return nodesAreValid && edgesAreValid;
 }
 
 function classroomDataId(classroomId) {

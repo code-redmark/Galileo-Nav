@@ -62,13 +62,17 @@ class HomeControllerTest extends TestCase
             ->assertSee('data-classroom-map-panel', false)
             ->assertSee('data-building="centrale"', false)
             ->assertSee('data-classroom-id="C25"', false)
+            ->assertSee('data-svg-url="'.e(asset('storage/maps/centrale_pub.svg')).'"', false)
+            ->assertSee('data-graph-url="'.e(route('maps.graph', ['building' => 'centrale'])).'?expires=', false)
+            ->assertSee('&amp;signature=', false)
             ->assertSee('data-map-floor-selector', false)
+            ->assertSessionHas('authorized_map_graph_building', 'centrale')
             ->assertDontSee('C26')
             ->assertSee('Monday, December 28')
             ->assertValid();
     }
 
-    public function test_classroom_lookup_shows_work_in_progress_for_succursale(): void
+    public function test_classroom_lookup_uses_the_selected_building_for_map_urls(): void
     {
         $this->travelTo('2026-12-28 10:00:00');
 
@@ -98,9 +102,12 @@ class HomeControllerTest extends TestCase
         ]);
 
         $response->assertOk()
-            ->assertSee('Work in progress')
-            ->assertSee('The floor plan for succursale is not available yet.')
-            ->assertDontSee('data-classroom-map-panel', false);
+            ->assertSee('data-classroom-map-panel', false)
+            ->assertSee('data-building="succursale"', false)
+            ->assertSee('data-svg-url="'.e(asset('storage/maps/succursale_pub.svg')).'"', false)
+            ->assertSee('data-graph-url="'.e(route('maps.graph', ['building' => 'succursale'])).'?expires=', false)
+            ->assertSee('&amp;signature=', false)
+            ->assertSessionHas('authorized_map_graph_building', 'succursale');
     }
 
     public function test_classroom_lookup_reports_when_no_assignment_exists_for_today(): void
@@ -134,6 +141,7 @@ class HomeControllerTest extends TestCase
 
         $response->assertOk()
             ->assertSee('No classroom assignment found')
-            ->assertDontSee('Your classroom');
+            ->assertDontSee('Your classroom')
+            ->assertSessionMissing('authorized_map_graph_building');
     }
 }
