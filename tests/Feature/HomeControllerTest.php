@@ -26,9 +26,13 @@ class HomeControllerTest extends TestCase
             'section' => 'A',
             'year' => 1,
         ]);
+        DB::table('buildings')->insert([
+            'building_id' => 1,
+            'name' => 'centrale',
+        ]);
         DB::table('classrooms')->insert([
-            ['room_id' => 'C47'],
-            ['room_id' => 'C48'],
+            ['room_id' => 'C47', 'building_id' => 1],
+            ['room_id' => 'C48', 'building_id' => 1],
         ]);
         DB::table('assignments')->insert([
             [
@@ -53,6 +57,7 @@ class HomeControllerTest extends TestCase
         $response->assertOk()
             ->assertSee('Current lesson number')
             ->assertSee('C47')
+            ->assertSee('Building: centrale')
             ->assertDontSee('C48')
             ->assertSee('Monday, December 28')
             ->assertValid();
@@ -67,8 +72,13 @@ class HomeControllerTest extends TestCase
             'section' => 'A',
             'year' => 1,
         ]);
+        DB::table('buildings')->insert([
+            'building_id' => 1,
+            'name' => 'centrale',
+        ]);
         DB::table('classrooms')->insert([
             'room_id' => 'C47',
+            'building_id' => 1,
         ]);
         DB::table('assignments')->insert([
             'classgroup_id' => '1A',

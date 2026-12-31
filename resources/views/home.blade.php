@@ -92,6 +92,9 @@
                             Your classroom
                         </p>
                         <p class="mt-2 text-4xl font-bold">{{ $assignment->classroom->room_id }}</p>
+                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                            Building: {{ $assignment->classroom->building->name }}
+                        </p>
                         <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
                             {{ $selectedGroup }} · Lesson {{ $lessonNumber }} · {{ $dayLabel }}
                         </p>
